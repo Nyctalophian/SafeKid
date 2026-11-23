@@ -1,4 +1,4 @@
-package com.example.safekid.ui.screen
+package com.example.safekid.ui.report
 
 import com.example.safekid.data.model.ReportSummary
 

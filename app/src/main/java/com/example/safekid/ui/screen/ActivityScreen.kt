@@ -1,5 +1,6 @@
 package com.example.safekid.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.safekid.data.model.ActivityItem
 import com.example.safekid.data.model.ActivityStatus
+import com.example.safekid.ui.activity.ActivityUiState
 import com.example.safekid.ui.components.SafeKidTopAppBar
 import com.example.safekid.ui.theme.BackgroundLight
 import com.example.safekid.ui.theme.CardBorder
@@ -212,7 +214,7 @@ fun ActivityScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -302,7 +304,7 @@ fun ActivityScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -347,7 +349,7 @@ fun LogItemCard(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
             if (item.status == ActivityStatus.PERLU_DITINJAU) RedAlertBorder else CardBorder
         )

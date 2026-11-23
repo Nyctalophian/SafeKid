@@ -1,5 +1,6 @@
-package com.example.safekid.ui.detail
+package com.example.safekid.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.safekid.data.model.ActivityStatus
+import com.example.safekid.ui.detail.DetailUiState
 import com.example.safekid.ui.theme.BackgroundLight
 import com.example.safekid.ui.theme.CardBorder
 import com.example.safekid.ui.theme.GreenAllowed
@@ -173,7 +175,7 @@ fun DetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +222,7 @@ fun DetailScreen(
                             .weight(1f)
                             .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryTeal)
+                        border = BorderStroke(1.dp, PrimaryTeal)
                     ) {
                         Text(
                             text = if (item.isFavorite) "Hapus Favorit" else "Tambah Favorit",

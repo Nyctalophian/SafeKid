@@ -1,4 +1,4 @@
-package com.example.safekid.ui.screen
+package com.example.safekid.ui.filter
 
 import com.example.safekid.data.model.BlockedDomainItem
 

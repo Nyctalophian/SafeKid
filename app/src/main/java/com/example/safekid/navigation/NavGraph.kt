@@ -18,18 +18,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.safekid.Routes
 import com.example.safekid.data.repository.FakeSafeKidRepositoryImpl
-import com.example.safekid.ui.detail.DetailScreen
+import com.example.safekid.ui.screen.DetailScreen
 import com.example.safekid.ui.detail.DetailViewModel
 import com.example.safekid.ui.favorites.FavoritesScreen
 import com.example.safekid.ui.favorites.FavoritesViewModel
 import com.example.safekid.ui.home.HomeViewModel
 import com.example.safekid.ui.screen.ActivityScreen
-import com.example.safekid.ui.screen.ActivityViewModel
+import com.example.safekid.ui.activity.ActivityViewModel
 import com.example.safekid.ui.screen.FilterScreen
-import com.example.safekid.ui.screen.FilterViewModel
+import com.example.safekid.ui.filter.FilterViewModel
 import com.example.safekid.ui.screen.HomeScreen
 import com.example.safekid.ui.screen.ReportScreen
-import com.example.safekid.ui.screen.ReportViewModel
+import com.example.safekid.ui.report.ReportViewModel
 
 @Composable
 fun SafeKidNavGraph(

@@ -1,4 +1,4 @@
-package com.example.safekid.ui.screen
+package com.example.safekid.ui.report
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

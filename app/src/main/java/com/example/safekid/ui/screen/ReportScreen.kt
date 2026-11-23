@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.safekid.data.model.DailyUsage
 import com.example.safekid.ui.components.SafeKidTopAppBar
+import com.example.safekid.ui.report.ReportUiState
 import com.example.safekid.ui.theme.BackgroundLight
 import com.example.safekid.ui.theme.CardBorder
 import com.example.safekid.ui.theme.GreenAllowed
