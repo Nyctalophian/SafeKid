@@ -1,5 +1,6 @@
 package com.example.safekid.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.MoreVert
@@ -30,8 +33,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,13 +45,21 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.safekid.data.filter.DomainFilterResult
+import com.example.safekid.data.filter.DomainStatus
 import com.example.safekid.data.model.BlockedDomainItem
 import com.example.safekid.ui.components.SafeKidTopAppBar
 import com.example.safekid.ui.filter.FilterUiState
@@ -61,6 +75,15 @@ import com.example.safekid.ui.theme.SurfaceWhite
 import com.example.safekid.ui.theme.TextPrimary
 import com.example.safekid.ui.theme.TextSecondary
 
+private val PlaceholderGray = Color(0xFF94A3B8)
+private val SyncCardBg = Color(0xFFF8FAFC)
+private val OldBadgeText = Color(0xFF64748B)
+private val OldBadgeBg = Color(0xFFF1F5F9)
+private val BlockedIconBg = Color(0xFFFEE2E2)
+
+private const val TAB_BLOCKED = 0
+private const val TAB_ALLOWED = 1
+
 @Composable
 fun FilterScreen(
     uiState: FilterUiState,
@@ -68,8 +91,20 @@ fun FilterScreen(
     onNewDomainInputChange: (String) -> Unit,
     onSelectTab: (Int) -> Unit,
     onAddRule: () -> Unit,
-    onNavigateToFavorites: () -> Unit
+    onDomainCheckInputChange: (String) -> Unit,
+    onCheckDomain: () -> Unit,
+    onNavigateToFavorites: () -> Unit,
+    onRemoveRule: (BlockedDomainItem) -> Unit = {}
 ) {
+    val allowedDomains = uiState.allowedDomains
+    val isBlockedTab = uiState.selectedTab == TAB_BLOCKED
+    val sourceList = if (isBlockedTab) uiState.blockedDomains else allowedDomains
+    val visibleList = remember(sourceList, uiState.searchQuery) {
+        val query = uiState.searchQuery.trim()
+        if (query.isEmpty()) sourceList
+        else sourceList.filter { it.domainName.contains(query, ignoreCase = true) }
+    }
+
     Scaffold(
         topBar = {
             SafeKidTopAppBar(onOpenFavorites = onNavigateToFavorites)
@@ -85,184 +120,107 @@ fun FilterScreen(
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
 
-            // Child Profile Banner
+            // Domain Check Card
+            item {
+                DomainCheckCard(
+                    domainInput = uiState.domainCheckInput,
+                    result = uiState.domainCheckResult,
+                    onInputChange = onDomainCheckInputChange,
+                    onCheck = onCheckDomain
+                )
+            }
+
+            // Tab Filter (Diblokir vs Diizinkan)
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TabChip(
+                        label = "Diblokir (${uiState.blockedDomains.size})",
+                        selected = isBlockedTab,
+                        onClick = { onSelectTab(TAB_BLOCKED) }
+                    )
+                    TabChip(
+                        label = "Diizinkan (${allowedDomains.size})",
+                        selected = uiState.selectedTab == TAB_ALLOWED,
+                        onClick = { onSelectTab(TAB_ALLOWED) }
+                    )
+                }
+            }
+
+            // Add Rule Card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFCBD5E1)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF64748B))
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Profil: Agus (10 thn)",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Proteksi DNS Safe Kid aktif 24/7",
-                                fontSize = 11.sp,
-                                color = TextSecondary
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(GreenAllowedBg)
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(GreenAllowed)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Aktif",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = GreenAllowed
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Tab Filter Buttons (Diblokir vs Diizinkan)
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = uiState.selectedTab == 0,
-                        onClick = { onSelectTab(0) },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (uiState.selectedTab == 0) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Check,
-                                        contentDescription = null,
-                                        tint = SurfaceWhite,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                                Text(
-                                    text = "Diblokir (${uiState.blockedDomains.size})",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryTeal,
-                            selectedLabelColor = SurfaceWhite,
-                            containerColor = SurfaceWhite,
-                            labelColor = TextSecondary
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "Tambah Aturan Situs",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
-                    )
-                    FilterChip(
-                        selected = uiState.selectedTab == 1,
-                        onClick = { onSelectTab(1) },
-                        label = {
-                            Text(
-                                text = "Diizinkan (0)",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryTeal,
-                            selectedLabelColor = SurfaceWhite,
-                            containerColor = SurfaceWhite,
-                            labelColor = TextSecondary
-                        )
-                    )
-                }
-            }
 
-            // Search Bar + Add Rule Button Row
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = uiState.searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        modifier = Modifier.weight(1f),
-                        placeholder = {
-                            Text(
-                                text = "Cari domain terdaftar",
-                                fontSize = 12.sp,
-                                color = Color(0xFF94A3B8)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "Masukkan domain yang ingin ditambahkan ke daftar blokir.",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        val canAdd = uiState.newDomainInput.isNotBlank()
+
+                        OutlinedTextField(
+                            value = uiState.newDomainInput,
+                            onValueChange = onNewDomainInputChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Contoh: example.com") },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = filterTextFieldColors(),
+                            singleLine = true,
+                            isError = uiState.errorMessage != null,
+                            supportingText = uiState.errorMessage?.let { message ->
+                                { Text(text = message, fontSize = 11.sp, color = RedAlert) }
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { if (canAdd) onAddRule() }
                             )
-                        },
-                        leadingIcon = {
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Button(
+                            onClick = onAddRule,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = canAdd,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal)
+                        ) {
                             Icon(
-                                imageVector = Icons.Outlined.Search,
+                                imageVector = Icons.Outlined.Add,
                                 contentDescription = null,
-                                tint = Color(0xFF94A3B8),
                                 modifier = Modifier.size(18.dp)
                             )
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite,
-                            focusedBorderColor = PrimaryTeal,
-                            unfocusedBorderColor = CardBorder
-                        ),
-                        singleLine = true
-                    )
-
-                    Button(
-                        onClick = onAddRule,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            tint = SurfaceWhite,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Tambah Aturan",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Tambah Aturan",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
 
-            // Title Header with Pink Badge
+            // Section Header + Count Badge
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -270,7 +228,7 @@ fun FilterScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Daftar Domain Terblokir",
+                        text = if (isBlockedTab) "Daftar Domain Terblokir" else "Daftar Domain Diizinkan",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -278,27 +236,63 @@ fun FilterScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(RedAlertBg)
+                            .background(if (isBlockedTab) RedAlertBg else GreenAllowedBg)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "${uiState.blockedDomains.size} domain",
+                            text = "${visibleList.size} domain",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = RedAlert
+                            color = if (isBlockedTab) RedAlert else GreenAllowed
                         )
                     }
                 }
             }
 
-            // Blocked Items List or Empty State ("Belum ada domain yang diblokir")
-            if (uiState.blockedDomains.isEmpty()) {
+            // Search Bar
+            item {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(
+                            text = "Cari domain terdaftar",
+                            fontSize = 12.sp,
+                            color = PlaceholderGray
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = PlaceholderGray,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = filterTextFieldColors(),
+                    singleLine = true
+                )
+            }
+
+            // Domain List or Empty State
+            if (visibleList.isEmpty()) {
                 item {
-                    EmptyStateCard(message = "Belum ada domain yang diblokir")
+                    val message = when {
+                        uiState.searchQuery.isNotBlank() -> "Tidak ada domain yang cocok dengan pencarian"
+                        isBlockedTab -> "Belum ada domain yang diblokir"
+                        else -> "Belum ada domain yang diizinkan"
+                    }
+                    EmptyStateCard(message = message)
                 }
             } else {
-                items(uiState.blockedDomains, key = { it.id }) { domain ->
-                    BlockedDomainCard(item = domain)
+                items(visibleList, key = { it.id }) { domain ->
+                    DomainItemCard(
+                        item = domain,
+                        isAllowed = !isBlockedTab,
+                        onRemove = if (isBlockedTab) ({ onRemoveRule(domain) }) else null
+                    )
                 }
             }
 
@@ -307,8 +301,8 @@ fun FilterScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                    colors = CardDefaults.cardColors(containerColor = SyncCardBg),
+                    border = BorderStroke(1.dp, CardBorder)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -328,49 +322,9 @@ fun FilterScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Contoh status aturan. Perubahan pada desain ini tidak diterapkan ke perangkat.",
+                            text = "Setiap perubahan aturan akan disinkronkan ke perangkat anak secara otomatis.",
                             fontSize = 11.sp,
                             color = TextSecondary
-                        )
-                    }
-                }
-            }
-
-            // Bottom Form Card: Tambah Aturan
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = "Tambah Aturan",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = uiState.newDomainInput,
-                            onValueChange = onNewDomainInputChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(
-                                    text = "nama-domain.com",
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF94A3B8)
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFF8FAFC),
-                                unfocusedContainerColor = Color(0xFFF8FAFC),
-                                focusedBorderColor = PrimaryTeal,
-                                unfocusedBorderColor = CardBorder
-                            ),
-                            singleLine = true
                         )
                     }
                 }
@@ -382,15 +336,67 @@ fun FilterScreen(
 }
 
 @Composable
-fun BlockedDomainCard(item: BlockedDomainItem) {
+private fun filterTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = SurfaceWhite,
+    unfocusedContainerColor = SurfaceWhite,
+    focusedBorderColor = PrimaryTeal,
+    unfocusedBorderColor = CardBorder
+)
+
+@Composable
+private fun TabChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = SurfaceWhite,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                )
+            }
+        },
+        shape = RoundedCornerShape(20.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = PrimaryTeal,
+            selectedLabelColor = SurfaceWhite,
+            containerColor = SurfaceWhite,
+            labelColor = TextSecondary
+        )
+    )
+}
+
+@Composable
+fun DomainItemCard(
+    item: BlockedDomainItem,
+    isAllowed: Boolean = false,
+    onRemove: (() -> Unit)? = null
+) {
+    val isNew = item.badgeType == "Baru"
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
-            if (item.badgeType == "Baru") RedAlertBorder else CardBorder
+            if (isNew && !isAllowed) RedAlertBorder else CardBorder
         )
     ) {
         Row(
@@ -399,7 +405,20 @@ fun BlockedDomainCard(item: BlockedDomainItem) {
                 .padding(14.dp),
             verticalAlignment = Alignment.Top
         ) {
-            val iconBg = if (item.badgeType == "Baru") RedAlertBg else Color(0xFFFEE2E2)
+            val accent = if (isAllowed) GreenAllowed else RedAlert
+            val iconBg = when {
+                isAllowed -> GreenAllowedBg
+                isNew -> RedAlertBg
+                else -> BlockedIconBg
+            }
+            val icon = when {
+                isAllowed -> Icons.Outlined.Check
+                isNew -> Icons.Rounded.Block
+                item.domainName.contains("casino", ignoreCase = true) -> Icons.Outlined.GridOn
+                item.domainName.contains("chat", ignoreCase = true) -> Icons.Outlined.Forum
+                else -> Icons.Rounded.BugReport
+            }
+
             Box(
                 modifier = Modifier
                     .size(38.dp)
@@ -407,32 +426,12 @@ fun BlockedDomainCard(item: BlockedDomainItem) {
                     .background(iconBg),
                 contentAlignment = Alignment.Center
             ) {
-                when {
-                    item.badgeType == "Baru" -> Icon(
-                        imageVector = Icons.Rounded.Block,
-                        contentDescription = null,
-                        tint = RedAlert,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    item.domainName.contains("casino") -> Icon(
-                        imageVector = Icons.Outlined.GridOn,
-                        contentDescription = null,
-                        tint = RedAlert,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    item.domainName.contains("chat") -> Icon(
-                        imageVector = Icons.Outlined.Forum,
-                        contentDescription = null,
-                        tint = RedAlert,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    else -> Icon(
-                        imageVector = Icons.Rounded.BugReport,
-                        contentDescription = null,
-                        tint = RedAlert,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -443,22 +442,21 @@ fun BlockedDomainCard(item: BlockedDomainItem) {
                         text = item.domainName,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    val badgeColor = if (item.badgeType == "Baru") GreenAllowed else Color(0xFF64748B)
-                    val badgeBg = if (item.badgeType == "Baru") GreenAllowedBg else Color(0xFFF1F5F9)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(badgeBg)
+                            .background(if (isNew) GreenAllowedBg else OldBadgeBg)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = item.badgeType,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = badgeColor
+                            color = if (isNew) GreenAllowed else OldBadgeText
                         )
                     }
                 }
@@ -474,20 +472,146 @@ fun BlockedDomainCard(item: BlockedDomainItem) {
                         text = item.securityNote,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        color = RedAlert
+                        color = accent
                     )
                 }
             }
 
-            IconButton(
-                onClick = {},
-                modifier = Modifier.size(24.dp)
+            if (onRemove != null) Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = "Opsi untuk ${item.domainName}",
+                        tint = TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Hapus aturan", fontSize = 13.sp, color = RedAlert) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = null,
+                                tint = RedAlert,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onRemove()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DomainCheckCard(
+    domainInput: String,
+    result: DomainFilterResult?,
+    onInputChange: (String) -> Unit,
+    onCheck: () -> Unit
+) {
+    val canCheck = domainInput.isNotBlank()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Pemeriksaan Domain",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            Text(
+                text = "Periksa apakah suatu situs diizinkan, diblokir, atau perlu ditinjau.",
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+
+            OutlinedTextField(
+                value = domainInput,
+                onValueChange = onInputChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Contoh: example.com") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = filterTextFieldColors(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Search
+                ),
+                keyboardActions = KeyboardActions(
+                    onSearch = { if (canCheck) onCheck() }
+                )
+            )
+
+            Button(
+                onClick = onCheck,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal),
+                enabled = canCheck
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreVert,
+                    imageVector = Icons.Outlined.Search,
                     contentDescription = null,
-                    tint = TextSecondary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Periksa Domain")
+            }
+
+            result?.let {
+                val status = when (it.status) {
+                    DomainStatus.ALLOWED -> "Diizinkan"
+                    DomainStatus.BLOCKED -> "Diblokir"
+                    DomainStatus.REVIEW -> "Perlu Ditinjau"
+                }
+
+                val statusColor = when (it.status) {
+                    DomainStatus.ALLOWED -> Color(0xFF16A34A)
+                    DomainStatus.BLOCKED -> Color(0xFFDC2626)
+                    DomainStatus.REVIEW -> Color(0xFFD97706)
+                }
+
+                HorizontalDivider(color = CardBorder)
+
+                Text(
+                    text = "Hasil Pemeriksaan",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+
+                Text(
+                    text = status,
+                    fontSize = 15.sp,
+                    color = statusColor,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = it.reason,
+                    fontSize = 12.sp,
+                    color = TextSecondary
                 )
             }
         }

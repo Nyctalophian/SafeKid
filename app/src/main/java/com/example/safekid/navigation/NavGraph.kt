@@ -123,9 +123,12 @@ fun SafeKidNavGraph(
                     onNewDomainInputChange = filterViewModel::onNewDomainInputChange,
                     onSelectTab = filterViewModel::selectTab,
                     onAddRule = filterViewModel::addRule,
+                    onDomainCheckInputChange = filterViewModel::onDomainCheckInputChange,
+                    onCheckDomain = filterViewModel::checkDomain,
                     onNavigateToFavorites = {
                         navController.navigate(Routes.FAVORITES)
-                    }
+                    },
+                    onRemoveRule = { item -> filterViewModel.unblockDomain(item.id) }
                 )
             }
 
