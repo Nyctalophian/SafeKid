@@ -1,5 +1,6 @@
 package com.example.safekid.ui.screen
 
+import android.util.Patterns
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,8 +64,8 @@ import com.example.safekid.ui.theme.TextSecondary
 fun LoginAsParentScreen(
     onLoginSuccess: () -> Unit
 ) {
-    var email by remember { mutableStateOf("orangtua@email.com") }
-    var password by remember { mutableStateOf("12345678") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
@@ -119,6 +120,16 @@ fun LoginAsParentScreen(
             color = TextSecondary,
             textAlign = TextAlign.Center,
             lineHeight = 20.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Mode demo: email dan kata sandi hanya divalidasi di perangkat ini. Akun wali belum diverifikasi oleh backend.",
+            fontSize = 12.sp,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            lineHeight = 17.sp
         )
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -198,7 +209,7 @@ fun LoginAsParentScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = PrimaryTeal,
                             modifier = Modifier.clickable {
-                                infoMessage = "Tautan atur ulang sandi dikirim ke email wali."
+                                infoMessage = "Pengaturan ulang kata sandi belum tersedia di mode demo."
                             }
                         )
                     }
@@ -271,7 +282,7 @@ fun LoginAsParentScreen(
                 Button(
                     onClick = {
                         when {
-                            email.isBlank() || !email.contains("@") -> {
+                            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> {
                                 errorMessage = "Masukkan alamat email orang tua yang valid."
                             }
                             password.length < 6 -> {
@@ -293,7 +304,7 @@ fun LoginAsParentScreen(
                     )
                 ) {
                     Text(
-                        text = "Masuk Akun",
+                        text = "Masuk Demo",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )

@@ -63,8 +63,18 @@ class FilterViewModel(
     }
 
     fun checkDomain() {
-        if (_uiState.value.domainCheckInput.isBlank()) return
-        _uiState.value = _uiState.value.copy(domainCheckResult = evaluateCurrentInput())
+        val domainInput = _uiState.value.domainCheckInput
+        if (domainInput.isBlank() || _uiState.value.isCheckingDomain) return
+
+        _uiState.value = _uiState.value.copy(isCheckingDomain = true, domainCheckResult = null)
+        viewModelScope.launch {
+            val result = repository.evaluateAndRecordDomain(domainInput)
+            val currentState = _uiState.value
+            _uiState.value = currentState.copy(
+                domainCheckResult = result.takeIf { currentState.domainCheckInput == domainInput },
+                isCheckingDomain = false
+            )
+        }
     }
 
     fun selectTab(index: Int) {

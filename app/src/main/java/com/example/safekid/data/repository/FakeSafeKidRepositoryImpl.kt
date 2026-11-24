@@ -1,6 +1,9 @@
 package com.example.safekid.data.repository
 
 import com.example.safekid.data.alert.RiskAlertEngine
+import com.example.safekid.data.filter.DomainFilterEngine
+import com.example.safekid.data.filter.DomainFilterResult
+import com.example.safekid.data.filter.DomainStatus
 import com.example.safekid.data.model.ActivityItem
 import com.example.safekid.data.model.ActivityStatus
 import com.example.safekid.data.model.BlockedDomainItem
@@ -14,6 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
 
@@ -21,20 +28,7 @@ class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
     private val _activities = MutableStateFlow(FakeDataSource.activityItems)
     private val _blockedDomains = MutableStateFlow(FakeDataSource.blockedDomains)
     private val _reportSummary = MutableStateFlow(FakeDataSource.reportSummary)
-    private val _notifications = MutableStateFlow(
-        listOf(
-            NotificationItem(
-                id = "notif-info-sync",
-                title = "Penyinkronan Perangkat Berhasil",
-                timestamp = "Hari ini • Otomatis",
-                message = "Data riwayat penjelajahan dari perangkat anak telah diperbarui.",
-                type = NotificationType.INFORMASI,
-                severity = NotificationSeverity.SELESAI,
-                statusLabel = "Selesai",
-                isRead = true
-            )
-        )
-    )
+    private val _notifications = MutableStateFlow<List<NotificationItem>>(emptyList())
 
     override fun getChildDevices(): Flow<List<ChildDevice>> = _childDevices.asStateFlow()
     override fun getActivities(): Flow<List<ActivityItem>> = _activities.asStateFlow()
@@ -89,6 +83,40 @@ class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
         }
     }
 
+    override suspend fun evaluateAndRecordDomain(domainInput: String): DomainFilterResult {
+        val customBlockedDomains = _blockedDomains.value.map { it.domainName }.toSet()
+        val result = DomainFilterEngine.evaluate(
+            domainInput = domainInput,
+            customBlockedDomains = customBlockedDomains
+        )
+        val now = SimpleDateFormat("HH:mm • dd MMM yyyy", Locale.forLanguageTag("id-ID")).format(Date())
+        val activity = ActivityItem(
+            id = "domain-check-${UUID.randomUUID()}",
+            domainName = result.domain.ifBlank { domainInput.trim() },
+            timestamp = "Demo • $now",
+            duration = "Pemeriksaan wali",
+            category = when (result.status) {
+                DomainStatus.ALLOWED -> "Aturan izin"
+                DomainStatus.BLOCKED -> "Aturan blokir"
+                DomainStatus.REVIEW -> "Perlu ditinjau"
+            },
+            status = when (result.status) {
+                DomainStatus.ALLOWED -> ActivityStatus.DIZINKAN
+                DomainStatus.BLOCKED -> ActivityStatus.DIBLOKIR
+                DomainStatus.REVIEW -> ActivityStatus.PERLU_DITINJAU
+            },
+            details = "Pemeriksaan manual demo dari wali. Ini bukan aktivitas jaringan yang terdeteksi dari perangkat anak.\n${result.reason}"
+        )
+
+        _activities.update { listOf(activity) + it }
+
+        RiskAlertEngine.evaluateActivity(activity, customBlockedDomains)
+            .notification
+            ?.let { notification -> _notifications.update { listOf(notification) + it } }
+
+        return result
+    }
+
     override suspend fun markNotificationAsRead(notificationId: String) {
         _notifications.update { list ->
             list.map { if (it.id == notificationId) it.copy(isRead = true) else it }
@@ -102,32 +130,33 @@ class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
     }
 
     override suspend fun simulateRiskyActivity(isBlocked: Boolean) {
-        val nowId = "act-${System.currentTimeMillis()}"
-        val simulatedActivity = if (isBlocked) {
-            ActivityItem(
-                id = nowId,
-                domainName = "top-casino-game.net",
-                timestamp = "Baru saja • Hari ini",
-                duration = "Percobaan Akses",
-                category = "Judi / Konten Dewasa",
-                status = ActivityStatus.DIBLOKIR,
-                details = "Akses ke situs judi online dicegah secara otomatis oleh sistem penyaringan SafeKid."
-            )
-        } else {
-            ActivityItem(
-                id = nowId,
-                domainName = "unknown-download-hub.xyz",
-                timestamp = "Baru saja • Hari ini",
-                duration = "2 menit",
-                category = "Belum Terdaftar",
-                status = ActivityStatus.PERLU_DITINJAU,
-                details = "Terdeteksi unduhan berkas instalasi dari situs yang belum diverifikasi."
-            )
+        val nowId = "act-${UUID.randomUUID()}"
+        val now = SimpleDateFormat("HH:mm • dd MMM yyyy", Locale.forLanguageTag("id-ID")).format(Date())
+        val timestamp = "Simulasi • $now"
+        val domain = if (isBlocked) "fake-casino.com" else "unknown-download-hub.xyz"
+        val customBlocked = _blockedDomains.value.map { it.domainName }.toSet()
+        val result = DomainFilterEngine.evaluate(domain, customBlockedDomains = customBlocked)
+        val status = when (result.status) {
+            DomainStatus.ALLOWED -> ActivityStatus.DIZINKAN
+            DomainStatus.BLOCKED -> ActivityStatus.DIBLOKIR
+            DomainStatus.REVIEW -> ActivityStatus.PERLU_DITINJAU
         }
+        val simulatedActivity = ActivityItem(
+            id = nowId,
+            domainName = result.domain,
+            timestamp = timestamp,
+            duration = "Aktivitas simulasi",
+            category = when (status) {
+                ActivityStatus.DIZINKAN -> "Aturan izin"
+                ActivityStatus.DIBLOKIR -> "Aturan blokir"
+                ActivityStatus.PERLU_DITINJAU -> "Belum terdaftar"
+            },
+            status = status,
+            details = "Simulasi demo: ${result.reason}"
+        )
 
         _activities.update { listOf(simulatedActivity) + it }
 
-        val customBlocked = _blockedDomains.value.map { it.domainName }.toSet()
         val evaluation = RiskAlertEngine.evaluateActivity(simulatedActivity, customBlocked)
         evaluation.notification?.let { newNotif ->
             _notifications.update { listOf(newNotif) + it }

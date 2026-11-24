@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.safekid.data.model.ActivityItem
 import com.example.safekid.data.model.ActivityStatus
+import com.example.safekid.data.model.ChildDevice
 import com.example.safekid.ui.components.SafeKidTopAppBar
 import com.example.safekid.ui.home.HomeUiState
 import com.example.safekid.ui.theme.BackgroundLight
@@ -81,7 +82,8 @@ fun HomeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            UserGreetingCard()
+            UserGreetingCard(uiState.childDevices.firstOrNull())
+            DemoModeNotice()
             AlertNotificationCard(
                 alertCount = uiState.alertCount,
                 onCheckClick = onNavigateToNotifications
@@ -135,7 +137,7 @@ fun HomeScreen(
 }
 
 @Composable
-fun UserGreetingCard() {
+fun UserGreetingCard(childDevice: ChildDevice?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -162,7 +164,7 @@ fun UserGreetingCard() {
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Selamat pagi, Ibu Guest",
+                text = "Selamat datang, Wali demo",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -183,7 +185,7 @@ fun UserGreetingCard() {
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Perangkat Anak: Samsung A14",
+                    text = "Perangkat demo: ${childDevice?.deviceName ?: "Belum terdaftar"}",
                     fontSize = 13.sp,
                     color = TextPrimary,
                     fontWeight = FontWeight.Medium
@@ -204,7 +206,7 @@ fun UserGreetingCard() {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Aktif",
+                            text = if (childDevice?.isActive == true) "Contoh aktif" else "Contoh offline",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = GreenAllowed
@@ -213,6 +215,23 @@ fun UserGreetingCard() {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun DemoModeNotice() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEB)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFDE68A))
+    ) {
+        Text(
+            text = "Mode demo lokal. Aktivitas dan status perangkat di sini bukan hasil pemantauan jaringan anak.",
+            modifier = Modifier.padding(12.dp),
+            fontSize = 12.sp,
+            color = Color(0xFF92400E)
+        )
     }
 }
 
@@ -250,7 +269,7 @@ fun AlertNotificationCard(alertCount: Int, onCheckClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (alertCount > 0) "Terdapat domain berisiko memerlukan peninjauan" else "Semua aktivitas jaringan anak berada dalam kondisi aman",
+                    text = if (alertCount > 0) "Ada catatan demo berisiko untuk ditinjau" else "Belum ada peringatan dari pemeriksaan demo lokal",
                     fontSize = 12.sp,
                     color = Color(0xFF475569),
                     modifier = Modifier.weight(1f)
@@ -274,7 +293,7 @@ fun AlertNotificationCard(alertCount: Int, onCheckClick: () -> Unit) {
 fun DailySummaryCard(activities: List<ActivityItem>) {
     val reviewCount = activities.count { it.status == ActivityStatus.PERLU_DITINJAU }
     val recordedCount = activities.size
-    val durationText = if (activities.isEmpty()) "0j 0m" else "${activities.size * 15}m"
+    val durationText = "Tidak tersedia"
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -314,7 +333,7 @@ fun DailySummaryCard(activities: List<ActivityItem>) {
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     LinearProgressIndicator(
-                        progress = { if (activities.isEmpty()) 0f else 0.3f },
+                        progress = { 0f },
                         modifier = Modifier
                             .fillMaxWidth(0.9f)
                             .height(4.dp)
@@ -337,14 +356,14 @@ fun DailySummaryCard(activities: List<ActivityItem>) {
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$recordedCount situs",
+                        text = "$recordedCount catatan",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (activities.isEmpty()) "Belum ada situs" else "Normal hari ini",
+                        text = if (activities.isEmpty()) "Belum ada data demo" else "Catatan demo lokal",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )

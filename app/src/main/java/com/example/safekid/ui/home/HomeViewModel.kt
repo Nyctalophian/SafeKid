@@ -3,7 +3,7 @@ package com.example.safekid.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.safekid.data.model.ActivityStatus
+import com.example.safekid.data.model.NotificationType
 import com.example.safekid.data.repository.SafeKidRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,17 +25,20 @@ class HomeViewModel(
     private fun loadHomeData() {
         viewModelScope.launch {
             repository.getActivities().collectLatest { activities ->
-                val alerts = activities.count { it.status == ActivityStatus.PERLU_DITINJAU }
                 _uiState.value = _uiState.value.copy(
-                    recentActivities = activities,
-                    alertCount = alerts
+                    recentActivities = activities
                 )
+            }
+        }
+        viewModelScope.launch {
+            repository.getChildDevices().collectLatest { devices ->
+                _uiState.value = _uiState.value.copy(childDevices = devices)
             }
         }
         viewModelScope.launch {
             repository.getNotifications().collectLatest { notifications ->
                 _uiState.value = _uiState.value.copy(
-                    alertCount = notifications.count { !it.isRead }
+                    alertCount = notifications.count { it.type == NotificationType.PERINGATAN && !it.isRead }
                 )
             }
         }

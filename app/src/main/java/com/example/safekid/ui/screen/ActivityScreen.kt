@@ -62,6 +62,9 @@ import com.example.safekid.ui.theme.RedAlertBorder
 import com.example.safekid.ui.theme.SurfaceWhite
 import com.example.safekid.ui.theme.TextPrimary
 import com.example.safekid.ui.theme.TextSecondary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ActivityScreen(
@@ -71,7 +74,12 @@ fun ActivityScreen(
     onNavigateToDetail: (String) -> Unit,
     onNavigateToFavorites: () -> Unit
 ) {
-    val filters = listOf("Semua (${uiState.activities.size})", "Perlu Ditinjau (0)", "Diblokir (0)")
+    val filters = listOf(
+        "Semua (${uiState.totalCount})",
+        "Perlu Ditinjau (${uiState.reviewCount})",
+        "Diblokir (${uiState.blockedCount})"
+    )
+    val todayLabel = SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("id-ID")).format(Date())
 
     Scaffold(
         topBar = {
@@ -117,7 +125,7 @@ fun ActivityScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Perangkat Agus (Galaxy Tab A)",
+                                text = "Perangkat demo: Agus (Galaxy Tab A)",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -131,7 +139,7 @@ fun ActivityScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Sinkronisasi 2 mnt lalu",
+                                    text = "Status contoh; belum tersambung ke pemantauan",
                                     fontSize = 12.sp,
                                     color = TextSecondary
                                 )
@@ -233,14 +241,14 @@ fun ActivityScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Hari Ini, 16 Okt 2026",
+                                    text = "Hari ini, $todayLabel",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                             }
                             Text(
-                                text = "Zona Waktu WIB (Malang)",
+                                text = "Waktu perangkat",
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
@@ -276,7 +284,7 @@ fun ActivityScreen(
                         color = Color(0xFF475569)
                     )
                     Text(
-                        text = "Pembaruan Langsung",
+                        text = "Demo lokal",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = GreenAllowed
@@ -287,7 +295,13 @@ fun ActivityScreen(
             // Empty State handling if no activity logs exist
             if (uiState.activities.isEmpty()) {
                 item {
-                    EmptyStateCard(message = "Belum ada log riwayat domain")
+                    EmptyStateCard(
+                        message = if (uiState.searchQuery.isBlank() && uiState.selectedFilterIndex == 0) {
+                            "Belum ada catatan demo. Gunakan Pemeriksaan Domain untuk membuat catatan."
+                        } else {
+                            "Tidak ada aktivitas yang cocok dengan pencarian atau filter ini."
+                        }
+                    )
                 }
             } else {
                 items(uiState.activities, key = { it.id }) { activity ->
@@ -316,7 +330,7 @@ fun ActivityScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Semua Riwayat Terlindungi",
+                                text = "Data pemeriksaan demo lokal",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TextPrimary
@@ -324,7 +338,7 @@ fun ActivityScreen(
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Contoh pratinjau; belum tersambung ke pemantauan nyata.",
+                            text = "Riwayat ini tidak berasal dari pemantauan lalu lintas internet perangkat anak.",
                             fontSize = 11.sp,
                             color = TextSecondary
                         )

@@ -5,6 +5,7 @@ import com.example.safekid.data.model.BlockedDomainItem
 import com.example.safekid.data.model.ChildDevice
 import com.example.safekid.data.model.NotificationItem
 import com.example.safekid.data.model.ReportSummary
+import com.example.safekid.data.filter.DomainFilterResult
 import kotlinx.coroutines.flow.Flow
 
 interface SafeKidRepository {
@@ -20,6 +21,9 @@ interface SafeKidRepository {
     suspend fun getActivityById(id: String): ActivityItem?
     suspend fun searchActivities(query: String): List<ActivityItem>
     suspend fun searchBlockedDomains(query: String): List<BlockedDomainItem>
+
+    /** Evaluates a manually entered domain with the configured rules and stores a demo history item. */
+    suspend fun evaluateAndRecordDomain(domainInput: String): DomainFilterResult
 
     suspend fun markNotificationAsRead(notificationId: String)
     suspend fun markAllNotificationsAsRead()

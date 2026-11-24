@@ -125,6 +125,7 @@ fun FilterScreen(
                 DomainCheckCard(
                     domainInput = uiState.domainCheckInput,
                     result = uiState.domainCheckResult,
+                    isCheckingDomain = uiState.isCheckingDomain,
                     onInputChange = onDomainCheckInputChange,
                     onCheck = onCheckDomain
                 )
@@ -314,7 +315,7 @@ fun FilterScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Sinkronisasi Instan",
+                                text = "Aturan lokal demo",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -322,7 +323,7 @@ fun FilterScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Setiap perubahan aturan akan disinkronkan ke perangkat anak secara otomatis.",
+                            text = "Perubahan aturan berlaku untuk pemeriksaan lokal dan belum tersinkron ke perangkat anak.",
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
@@ -518,10 +519,11 @@ fun DomainItemCard(
 fun DomainCheckCard(
     domainInput: String,
     result: DomainFilterResult?,
+    isCheckingDomain: Boolean,
     onInputChange: (String) -> Unit,
     onCheck: () -> Unit
 ) {
-    val canCheck = domainInput.isNotBlank()
+    val canCheck = domainInput.isNotBlank() && !isCheckingDomain
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -543,6 +545,12 @@ fun DomainCheckCard(
             Text(
                 text = "Periksa apakah suatu situs diizinkan, diblokir, atau perlu ditinjau.",
                 fontSize = 12.sp,
+                color = TextSecondary
+            )
+
+            Text(
+                text = "Pemeriksaan demo lokal; hasilnya tidak menunjukkan bahwa situs dikunjungi perangkat anak.",
+                fontSize = 11.sp,
                 color = TextSecondary
             )
 
@@ -576,7 +584,7 @@ fun DomainCheckCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Periksa Domain")
+                Text(if (isCheckingDomain) "Memeriksa..." else "Periksa Domain")
             }
 
             result?.let {
@@ -611,6 +619,12 @@ fun DomainCheckCard(
                 Text(
                     text = it.reason,
                     fontSize = 12.sp,
+                    color = TextSecondary
+                )
+
+                Text(
+                    text = "Hasil demo ini sudah dicatat di Riwayat Aktivitas.",
+                    fontSize = 11.sp,
                     color = TextSecondary
                 )
             }

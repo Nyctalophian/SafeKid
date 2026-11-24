@@ -11,6 +11,7 @@ data class FilterUiState(
     val selectedTab: Int = 0,
     val domainCheckInput: String = "",
     val domainCheckResult: DomainFilterResult? = null,
+    val isCheckingDomain: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )

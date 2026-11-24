@@ -3,7 +3,6 @@ package com.example.safekid.data.alert
 import com.example.safekid.data.filter.DomainFilterEngine
 import com.example.safekid.data.filter.DomainStatus
 import com.example.safekid.data.model.ActivityItem
-import com.example.safekid.data.model.ActivityStatus
 import com.example.safekid.data.model.NotificationItem
 import com.example.safekid.data.model.NotificationSeverity
 import com.example.safekid.data.model.NotificationType
@@ -16,13 +15,8 @@ data class RiskEvaluationResult(
 
 object RiskAlertEngine {
 
-    private val highRiskKeywords = listOf(
-        "casino", "judi", "togel", "gambling", "porn", "adult", "bokep", "xxx",
-        "phishing", "malware", "hack", "download-hub", "unknown-download"
-    )
-
     /**
-     * Memeriksa satu aktivitas internet berdasarkan indikator dan aturan risiko.
+     * Mengevaluasi satu catatan domain menggunakan aturan risiko yang dikonfigurasi.
      * Mengikuti alur Flowchart 2.2.4:
      * 1. Cek ketersediaan data aktivitas.
      * 2. Evaluasi indikator & aturan risiko (status DIBLOKIR, PERLU_DITINJAU, atau hasil DomainFilterEngine).
@@ -45,26 +39,24 @@ object RiskAlertEngine {
             customBlockedDomains = customBlockedDomains
         )
 
-        val matchedKeyword = highRiskKeywords.firstOrNull { domainLower.contains(it) }
-
         // Kriteria 1: Aktivitas diblokir langsung oleh aturan / filter
-        if (activity.status == ActivityStatus.DIBLOKIR || filterResult.status == DomainStatus.BLOCKED) {
+        if (filterResult.status == DomainStatus.BLOCKED) {
             val reasonText = if (activity.details.isNotBlank()) {
                 activity.details
             } else {
-                "Akses ke ${activity.domainName} (${activity.category}) dicegah otomatis oleh sistem penyaringan SafeKid."
+                "${activity.domainName} cocok dengan aturan blokir SafeKid. ${filterResult.reason}"
             }
 
             val notification = NotificationItem(
                 id = "notif-blk-${activity.id}",
-                title = "Upaya Akses Situs Diblokir",
+                title = "Domain Cocok dengan Aturan Blokir",
                 domainName = activity.domainName,
                 timestamp = activity.timestamp,
                 message = reasonText,
                 type = NotificationType.PERINGATAN,
                 severity = NotificationSeverity.DICEGAH,
-                statusLabel = "Dicegah",
-                actionLabel = "Lihat Detail Aktivitas",
+                statusLabel = "Diblokir oleh aturan",
+                actionLabel = "Lihat Hasil Evaluasi",
                 isRead = false,
                 relatedActivityId = activity.id
             )
@@ -75,28 +67,23 @@ object RiskAlertEngine {
             )
         }
 
-        // Kriteria 2: Aktivitas perlu ditinjau atau mengandung kata kunci berisiko
-        if (activity.status == ActivityStatus.PERLU_DITINJAU ||
-            filterResult.status == DomainStatus.REVIEW ||
-            matchedKeyword != null
-        ) {
+        // Kriteria 2: Aktivitas perlu ditinjau menurut aturan domain yang sama.
+        if (filterResult.status == DomainStatus.REVIEW) {
             val reasonText = when {
                 activity.details.isNotBlank() -> activity.details
-                matchedKeyword != null ->
-                    "Terdeteksi domain mencurigakan yang mengandung kata kunci \"$matchedKeyword\" dan belum diverifikasi."
                 else -> filterResult.reason
             }
 
             val notification = NotificationItem(
                 id = "notif-rev-${activity.id}",
-                title = "Domain Baru Memerlukan Peninjauan",
+                title = "Domain Perlu Ditinjau",
                 domainName = activity.domainName,
                 timestamp = activity.timestamp,
                 message = reasonText,
                 type = NotificationType.PERINGATAN,
                 severity = NotificationSeverity.PERLU_DITINJAU,
                 statusLabel = "Perlu Ditinjau",
-                actionLabel = "Tinjau Sekarang",
+                actionLabel = "Lihat Hasil Pemeriksaan",
                 isRead = false,
                 relatedActivityId = activity.id
             )

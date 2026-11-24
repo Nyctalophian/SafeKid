@@ -19,6 +19,8 @@ class ActivityViewModel(
     private val _uiState = MutableStateFlow(ActivityUiState())
     val uiState: StateFlow<ActivityUiState> = _uiState.asStateFlow()
 
+    private var allActivities: List<ActivityItem> = emptyList()
+
     init {
         observeActivities()
     }
@@ -26,41 +28,34 @@ class ActivityViewModel(
     private fun observeActivities() {
         viewModelScope.launch {
             repository.getActivities().collectLatest { list ->
-                updateFilteredList(list, _uiState.value.searchQuery, _uiState.value.selectedFilterIndex)
+                allActivities = list
+                updateFilteredList()
             }
         }
     }
 
     fun onSearchQueryChange(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
-        viewModelScope.launch {
-            repository.getActivities().collectLatest { list ->
-                updateFilteredList(list, query, _uiState.value.selectedFilterIndex)
-            }
-        }
+        updateFilteredList()
     }
 
     fun selectFilter(index: Int) {
         _uiState.value = _uiState.value.copy(selectedFilterIndex = index)
-        viewModelScope.launch {
-            repository.getActivities().collectLatest { list ->
-                updateFilteredList(list, _uiState.value.searchQuery, index)
-            }
-        }
+        updateFilteredList()
     }
 
-    private fun updateFilteredList(allList: List<ActivityItem>, query: String, filterIndex: Int) {
-        val filtered = allList.filter { item ->
-            val matchesQuery = item.domainName.contains(query, ignoreCase = true) ||
-                    item.category.contains(query, ignoreCase = true)
-            val matchesFilter = when (filterIndex) {
-                1 -> item.status == ActivityStatus.PERLU_DITINJAU
-                2 -> item.status == ActivityStatus.DIBLOKIR
-                else -> true
-            }
-            matchesQuery && matchesFilter
-        }
-        _uiState.value = _uiState.value.copy(activities = filtered)
+    private fun updateFilteredList() {
+        val currentState = _uiState.value
+        _uiState.value = currentState.copy(
+            activities = filterActivities(
+                activities = allActivities,
+                searchQuery = currentState.searchQuery,
+                filterIndex = currentState.selectedFilterIndex
+            ),
+            totalCount = allActivities.size,
+            reviewCount = allActivities.count { it.status == ActivityStatus.PERLU_DITINJAU },
+            blockedCount = allActivities.count { it.status == ActivityStatus.DIBLOKIR }
+        )
     }
 
     fun toggleFavorite(activityId: String) {

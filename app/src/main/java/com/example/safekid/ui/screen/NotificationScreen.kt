@@ -181,9 +181,14 @@ fun NotificationScreen(
                                 }
                             }
                             Text(
-                                text = "Perlindungan Aktif • Terhubung Real-Time",
+                                text = "Mode demo • Aturan lokal",
                                 fontSize = 12.sp,
-                                color = GreenAllowed
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = "Notifikasi tidak menerima data langsung dari perangkat anak.",
+                                fontSize = 11.sp,
+                                color = TextSecondary
                             )
                         }
                     }
