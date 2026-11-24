@@ -30,6 +30,9 @@ import com.example.safekid.ui.filter.FilterViewModel
 import com.example.safekid.ui.screen.HomeScreen
 import com.example.safekid.ui.screen.ReportScreen
 import com.example.safekid.ui.report.ReportViewModel
+import com.example.safekid.ui.notification.NotificationViewModel
+import com.example.safekid.ui.screen.NotificationScreen
+import com.example.safekid.ui.screen.LoginAsParentScreen
 
 @Composable
 fun SafeKidNavGraph(
@@ -69,9 +72,18 @@ fun SafeKidNavGraph(
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = Routes.HOME,
+            startDestination = Routes.LOGIN,
             modifier = Modifier.padding(paddingValues)
         ) {
+            composable(Routes.LOGIN) {
+                LoginAsParentScreen(
+                    onLoginSuccess = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.LOGIN) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable(Routes.HOME) {
                 val homeViewModel: HomeViewModel = viewModel(
                     factory = HomeViewModel.factory(repository)
@@ -88,6 +100,9 @@ fun SafeKidNavGraph(
                     },
                     onNavigateToFavorites = {
                         navController.navigate(Routes.FAVORITES)
+                    },
+                    onNavigateToNotifications = {
+                        navController.navigate(Routes.NOTIFICATIONS)
                     }
                 )
             }
@@ -146,6 +161,28 @@ fun SafeKidNavGraph(
                 )
             }
 
+            composable(Routes.NOTIFICATIONS) {
+                val notificationViewModel: NotificationViewModel = viewModel(
+                    factory = NotificationViewModel.factory(repository)
+                )
+                val notificationUiState by notificationViewModel.uiState.collectAsState()
+
+                NotificationScreen(
+                    uiState = notificationUiState,
+                    onSelectTab = notificationViewModel::selectTab,
+                    onMarkAsRead = notificationViewModel::markAsRead,
+                    onMarkAllAsRead = notificationViewModel::markAllAsRead,
+                    onSimulateBlocked = { notificationViewModel.simulateRiskyActivity(isBlocked = true) },
+                    onSimulateReview = { notificationViewModel.simulateRiskyActivity(isBlocked = false) },
+                    onOpenActivityDetail = { itemId ->
+                        navController.navigate(Routes.detail(itemId))
+                    },
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable(Routes.FAVORITES) {
                 val favoritesViewModel: FavoritesViewModel = viewModel(
                     factory = FavoritesViewModel.factory(repository)
@@ -162,6 +199,8 @@ fun SafeKidNavGraph(
                     }
                 )
             }
+
+
 
             composable(
                 route = Routes.DETAIL,

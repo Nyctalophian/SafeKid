@@ -1,8 +1,13 @@
 package com.example.safekid.data.repository
 
+import com.example.safekid.data.alert.RiskAlertEngine
 import com.example.safekid.data.model.ActivityItem
+import com.example.safekid.data.model.ActivityStatus
 import com.example.safekid.data.model.BlockedDomainItem
 import com.example.safekid.data.model.ChildDevice
+import com.example.safekid.data.model.NotificationItem
+import com.example.safekid.data.model.NotificationSeverity
+import com.example.safekid.data.model.NotificationType
 import com.example.safekid.data.model.ReportSummary
 import com.example.safekid.data.source.FakeDataSource
 import kotlinx.coroutines.flow.Flow
@@ -16,20 +21,31 @@ class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
     private val _activities = MutableStateFlow(FakeDataSource.activityItems)
     private val _blockedDomains = MutableStateFlow(FakeDataSource.blockedDomains)
     private val _reportSummary = MutableStateFlow(FakeDataSource.reportSummary)
+    private val _notifications = MutableStateFlow(
+        listOf(
+            NotificationItem(
+                id = "notif-info-sync",
+                title = "Penyinkronan Perangkat Berhasil",
+                timestamp = "Hari ini • Otomatis",
+                message = "Data riwayat penjelajahan dari perangkat anak telah diperbarui.",
+                type = NotificationType.INFORMASI,
+                severity = NotificationSeverity.SELESAI,
+                statusLabel = "Selesai",
+                isRead = true
+            )
+        )
+    )
 
     override fun getChildDevices(): Flow<List<ChildDevice>> = _childDevices.asStateFlow()
     override fun getActivities(): Flow<List<ActivityItem>> = _activities.asStateFlow()
     override fun getBlockedDomains(): Flow<List<BlockedDomainItem>> = _blockedDomains.asStateFlow()
     override fun getReportSummary(): Flow<ReportSummary> = _reportSummary.asStateFlow()
+    override fun getNotifications(): Flow<List<NotificationItem>> = _notifications.asStateFlow()
 
     override suspend fun toggleFavorite(activityId: String) {
         _activities.update { list ->
             list.map { item ->
-                if (item.id == activityId) {
-                    item.copy(isFavorite = !item.isFavorite)
-                } else {
-                    item
-                }
+                if (item.id == activityId) item.copy(isFavorite = !item.isFavorite) else item
             }
         }
     }
@@ -70,6 +86,51 @@ class FakeSafeKidRepositoryImpl private constructor() : SafeKidRepository {
         return _blockedDomains.value.filter {
             it.domainName.contains(query, ignoreCase = true) ||
                     it.categoryReason.contains(query, ignoreCase = true)
+        }
+    }
+
+    override suspend fun markNotificationAsRead(notificationId: String) {
+        _notifications.update { list ->
+            list.map { if (it.id == notificationId) it.copy(isRead = true) else it }
+        }
+    }
+
+    override suspend fun markAllNotificationsAsRead() {
+        _notifications.update { list ->
+            list.map { it.copy(isRead = true) }
+        }
+    }
+
+    override suspend fun simulateRiskyActivity(isBlocked: Boolean) {
+        val nowId = "act-${System.currentTimeMillis()}"
+        val simulatedActivity = if (isBlocked) {
+            ActivityItem(
+                id = nowId,
+                domainName = "top-casino-game.net",
+                timestamp = "Baru saja • Hari ini",
+                duration = "Percobaan Akses",
+                category = "Judi / Konten Dewasa",
+                status = ActivityStatus.DIBLOKIR,
+                details = "Akses ke situs judi online dicegah secara otomatis oleh sistem penyaringan SafeKid."
+            )
+        } else {
+            ActivityItem(
+                id = nowId,
+                domainName = "unknown-download-hub.xyz",
+                timestamp = "Baru saja • Hari ini",
+                duration = "2 menit",
+                category = "Belum Terdaftar",
+                status = ActivityStatus.PERLU_DITINJAU,
+                details = "Terdeteksi unduhan berkas instalasi dari situs yang belum diverifikasi."
+            )
+        }
+
+        _activities.update { listOf(simulatedActivity) + it }
+
+        val customBlocked = _blockedDomains.value.map { it.domainName }.toSet()
+        val evaluation = RiskAlertEngine.evaluateActivity(simulatedActivity, customBlocked)
+        evaluation.notification?.let { newNotif ->
+            _notifications.update { listOf(newNotif) + it }
         }
     }
 

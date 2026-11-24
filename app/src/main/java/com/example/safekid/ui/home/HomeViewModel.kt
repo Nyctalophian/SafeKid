@@ -33,9 +33,9 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
-            repository.getChildDevices().collectLatest { devices ->
+            repository.getNotifications().collectLatest { notifications ->
                 _uiState.value = _uiState.value.copy(
-                    childDevices = devices
+                    alertCount = notifications.count { !it.isRead }
                 )
             }
         }
