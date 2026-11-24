@@ -18,11 +18,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.safekid.data.analysis.InternetUsageAnalysisResult
+import com.example.safekid.data.analysis.ParentInsightRecommendation
+import com.example.safekid.data.analysis.SafetyLevel
 import com.example.safekid.data.model.DailyUsage
 import com.example.safekid.ui.components.SafeKidTopAppBar
 import com.example.safekid.ui.report.ReportUiState
@@ -42,6 +51,7 @@ import com.example.safekid.ui.theme.GreenAllowed
 import com.example.safekid.ui.theme.GreenAllowedBg
 import com.example.safekid.ui.theme.PrimaryTeal
 import com.example.safekid.ui.theme.RedAlert
+import com.example.safekid.ui.theme.RedAlertBg
 import com.example.safekid.ui.theme.SurfaceWhite
 import com.example.safekid.ui.theme.TextPrimary
 import com.example.safekid.ui.theme.TextSecondary
@@ -52,6 +62,7 @@ fun ReportScreen(
     onNavigateToFavorites: () -> Unit
 ) {
     val report = uiState.reportSummary
+    val analysis = uiState.usageAnalysis
 
     Scaffold(
         topBar = {
@@ -120,37 +131,9 @@ fun ReportScreen(
                 }
             }
 
-            // Health Summary Note Box
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE))
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lightbulb,
-                            contentDescription = null,
-                            tint = Color(0xFFF59E0B),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "CATATAN SAFE KID • Status Netral",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryTeal
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (report?.totalDuration == "0j 0m") "Belum ada data aktivitas laporan internet tercatat minggu ini." else "Penggunaan internet anak didominasi materi edukasi.",
-                        fontSize = 12.sp,
-                        color = Color(0xFF1E293B),
-                        lineHeight = 16.sp
-                    )
-                }
+            // SMART ANALYSIS CARD: Analisis Otomatis Penggunaan Internet
+            analysis?.let {
+                SmartUsageAnalysisCard(analysis = it)
             }
 
             // Total Usage Duration Box
@@ -182,7 +165,7 @@ fun ReportScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = report?.totalDuration ?: "0j 0m",
+                            text = analysis?.formattedTotalTime ?: report?.totalDuration ?: "0j 0m",
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -208,6 +191,11 @@ fun ReportScreen(
                         color = TextSecondary
                     )
                 }
+            }
+
+            // Category Distribution Breakdown Card
+            analysis?.let {
+                CategoryBreakdownCard(analysis = it)
             }
 
             // Two Metrics Stat Cards (Row)
@@ -257,7 +245,7 @@ fun ReportScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = report?.primaryFocus ?: "Belum Ada Data",
+                            text = analysis?.topCategory ?: report?.primaryFocus ?: "Belum Ada Data",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -275,26 +263,244 @@ fun ReportScreen(
             // Daily Usage Trend Chart Section
             DailyUsageChartCard(usages = report?.dailyUsages ?: emptyList())
 
-            // Category Details Card / Empty state
-            Card(
+            // Parent Recommendations Section
+            analysis?.recommendations?.takeIf { it.isNotEmpty() }?.let { recs ->
+                ParentRecommendationsCard(recommendations = recs)
+            }
+        }
+    }
+}
+
+@Composable
+fun SmartUsageAnalysisCard(analysis: InternetUsageAnalysisResult) {
+    val levelColor = Color(analysis.safetyLevel.colorHex)
+    val levelBg = when (analysis.safetyLevel) {
+        SafetyLevel.SAFE -> Color(0xFFDCFCE7)
+        SafetyLevel.MODERATE -> Color(0xFFFFEDD5)
+        SafetyLevel.HIGH_RISK -> RedAlertBg
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryTeal.copy(alpha = 0.3f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFCCFBF1)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = PrimaryTeal,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Kategori Aktivitas Utama",
-                        fontSize = 14.sp,
+                        text = "Analisis Penggunaan Internet",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(levelBg)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
                     Text(
-                        text = "Belum ada kategori yang tercatat.",
-                        fontSize = 12.sp,
-                        color = TextSecondary
+                        text = "Skor: ${analysis.safetyScore}/100",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = levelColor
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = analysis.summaryText,
+                fontSize = 13.sp,
+                color = Color(0xFF334155),
+                lineHeight = 18.sp
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.Analytics,
+                    contentDescription = null,
+                    tint = PrimaryTeal,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Jam Puncak Aktivitas: ${analysis.peakUsageTime}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryTeal
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryBreakdownCard(analysis: InternetUsageAnalysisResult) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.PieChart,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Distribusi Kategori Internet",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (analysis.categoryShares.isEmpty()) {
+                Text(
+                    text = "Belum ada kategori aktivitas yang tercatat.",
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+            } else {
+                analysis.categoryShares.forEach { share ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = share.categoryName,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "${share.durationMinutes} mnt (${share.percentage}%)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = { share.percentage / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape),
+                            color = Color(share.colorHex),
+                            trackColor = Color(0xFFF1F5F9)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ParentRecommendationsCard(recommendations: List<ParentInsightRecommendation>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.Lightbulb,
+                    contentDescription = null,
+                    tint = Color(0xFFF59E0B),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Rekomendasi Tindakan Orang Tua",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            recommendations.forEach { rec ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (rec.isWarning) RedAlertBg else Color(0xFFF8FAFC)
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (rec.isWarning) Color(0xFFFEE2E2) else CardBorder
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = if (rec.isWarning) Icons.Outlined.Warning else Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = if (rec.isWarning) RedAlert else GreenAllowed,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = rec.title,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (rec.isWarning) RedAlert else TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = rec.description,
+                                fontSize = 12.sp,
+                                color = TextSecondary,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
                 }
             }
         }
