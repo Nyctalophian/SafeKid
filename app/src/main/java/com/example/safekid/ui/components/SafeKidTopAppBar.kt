@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,11 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.safekid.ui.theme.PrimaryTeal
+import com.example.safekid.ui.theme.RedAlert
 import com.example.safekid.ui.theme.SurfaceWhite
 
 @Composable
 fun SafeKidTopAppBar(
     onOpenFavorites: (() -> Unit)? = null,
+    onOpenNotifications: (() -> Unit)? = null,
+    unreadNotificationCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -45,7 +49,6 @@ fun SafeKidTopAppBar(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Shield Logo Container
             Box(
                 modifier = Modifier
                     .size(38.dp)
@@ -63,10 +66,7 @@ fun SafeKidTopAppBar(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // App Title & Status
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Safe Kid",
                     fontSize = 18.sp,
@@ -90,7 +90,43 @@ fun SafeKidTopAppBar(
                 }
             }
 
-            // Optional Favorites Action Button
+            if (onOpenNotifications != null) {
+                Box {
+                    IconButton(
+                        onClick = onOpenNotifications,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF1F5F9))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = "Notifikasi",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    if (unreadNotificationCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(RedAlert),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(),
+                                color = SurfaceWhite,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
             if (onOpenFavorites != null) {
                 IconButton(
                     onClick = onOpenFavorites,

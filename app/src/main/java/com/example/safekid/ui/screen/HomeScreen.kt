@@ -55,17 +55,21 @@ import com.example.safekid.ui.theme.RedAlertBorder
 import com.example.safekid.ui.theme.SurfaceWhite
 import com.example.safekid.ui.theme.TextPrimary
 import com.example.safekid.ui.theme.TextSecondary
-
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
     onNavigateToDetail: (String) -> Unit,
     onNavigateToActivity: () -> Unit,
-    onNavigateToFavorites: () -> Unit
+    onNavigateToFavorites: () -> Unit,
+    onNavigateToNotifications: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
-            SafeKidTopAppBar(onOpenFavorites = onNavigateToFavorites)
+            SafeKidTopAppBar(
+                onOpenFavorites = onNavigateToFavorites,
+                onOpenNotifications = onNavigateToNotifications,
+                unreadNotificationCount = uiState.alertCount
+            )
         },
         containerColor = BackgroundLight
     ) { paddingValues ->
@@ -80,7 +84,7 @@ fun HomeScreen(
             UserGreetingCard()
             AlertNotificationCard(
                 alertCount = uiState.alertCount,
-                onCheckClick = onNavigateToActivity
+                onCheckClick = onNavigateToNotifications
             )
             DailySummaryCard(activities = uiState.recentActivities)
 
