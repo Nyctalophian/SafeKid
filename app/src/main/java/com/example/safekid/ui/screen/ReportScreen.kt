@@ -43,6 +43,7 @@ import com.example.safekid.data.analysis.InternetUsageAnalysisResult
 import com.example.safekid.data.analysis.ParentInsightRecommendation
 import com.example.safekid.data.analysis.SafetyLevel
 import com.example.safekid.data.model.DailyUsage
+import com.example.safekid.data.source.getCurrentWeekPeriod
 import com.example.safekid.ui.components.SafeKidTopAppBar
 import com.example.safekid.ui.report.ReportUiState
 import com.example.safekid.ui.theme.BackgroundLight
@@ -63,6 +64,7 @@ fun ReportScreen(
 ) {
     val report = uiState.reportSummary
     val analysis = uiState.usageAnalysis
+    val currentWeekText = getCurrentWeekPeriod()
 
     Scaffold(
         topBar = {
@@ -78,7 +80,7 @@ fun ReportScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Date Filter Box
+            // Card PEriode Laporan
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -109,7 +111,7 @@ fun ReportScreen(
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = report?.period ?: "18 – 24 Okt 2024",
+                            text = report?.period?.ifBlank { currentWeekText } ?: currentWeekText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -131,12 +133,12 @@ fun ReportScreen(
                 }
             }
 
-            // SMART ANALYSIS CARD: Analisis Otomatis Penggunaan Internet
+            // Card Analisis Penggunaan Internet
             analysis?.let {
                 SmartUsageAnalysisCard(analysis = it)
             }
 
-            // Total Usage Duration Box
+            // Card Durasi
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -193,12 +195,12 @@ fun ReportScreen(
                 }
             }
 
-            // Category Distribution Breakdown Card
+            // Card distribusi
             analysis?.let {
                 CategoryBreakdownCard(analysis = it)
             }
 
-            // Two Metrics Stat Cards (Row)
+            // Caard peringatan + Fokus utama
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -260,10 +262,10 @@ fun ReportScreen(
                 }
             }
 
-            // Daily Usage Trend Chart Section
+            // Card Tren penggunaan harian
             DailyUsageChartCard(usages = report?.dailyUsages ?: emptyList())
 
-            // Parent Recommendations Section
+            // Card rekomendasi tindkaan
             analysis?.recommendations?.takeIf { it.isNotEmpty() }?.let { recs ->
                 ParentRecommendationsCard(recommendations = recs)
             }
@@ -273,7 +275,7 @@ fun ReportScreen(
 
 @Composable
 fun SmartUsageAnalysisCard(analysis: InternetUsageAnalysisResult) {
-    val levelColor = Color(analysis.safetyLevel.colorHex)
+    val levelColor = Color(analysis.safetyLevel.hex)
     val levelBg = when (analysis.safetyLevel) {
         SafetyLevel.SAFE -> Color(0xFFDCFCE7)
         SafetyLevel.MODERATE -> Color(0xFFFFEDD5)

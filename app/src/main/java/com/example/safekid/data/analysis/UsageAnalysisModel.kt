@@ -1,9 +1,9 @@
 package com.example.safekid.data.analysis
 
-enum class SafetyLevel(val label: String, val colorHex: Long) {
-    SAFE("Sangat Aman & Produktif", 0xFF16A34A),
-    MODERATE("Wajar / Perlu Pemantauan", 0xFFEA580C),
-    HIGH_RISK("Waspada Risiko Berisiko", 0xFFDC2626)
+enum class SafetyLevel(val label: String, val hex: Long) {
+    SAFE("Sangat Aman", 0xFF16A34A),
+    MODERATE("Perlu Pemantauan", 0xFFEA580C),
+    HIGH_RISK("Berisiko", 0xFFDC2626)
 }
 
 data class UsageCategoryShare(

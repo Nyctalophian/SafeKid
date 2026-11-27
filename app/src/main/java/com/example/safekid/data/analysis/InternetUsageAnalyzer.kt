@@ -46,7 +46,7 @@ object InternetUsageAnalyzer {
 
         val safeTotalMinutes = if (totalMinutes == 0) 1 else totalMinutes
 
-        // Group category shares
+
         val categoryShares = categoryMinutes.map { (catName, mins) ->
             val percentage = ((mins.toFloat() / safeTotalMinutes.toFloat()) * 100).toInt()
             UsageCategoryShare(
@@ -60,7 +60,7 @@ object InternetUsageAnalyzer {
 
         val topCategory = categoryShares.firstOrNull()?.categoryName ?: "Umum"
 
-        // Calculate Safety Score (Base 100)
+
         var score = 100
         score -= (riskyCount * 20)
         score -= (blockedCount * 25)
@@ -72,7 +72,7 @@ object InternetUsageAnalyzer {
             else -> SafetyLevel.HIGH_RISK
         }
 
-        // Formulate human narrative summary
+
         val hours = totalMinutes / 60
         val mins = totalMinutes % 60
         val timeFormatted = if (hours > 0) "${hours}j ${mins}m" else "${mins}m"
@@ -87,7 +87,7 @@ object InternetUsageAnalyzer {
             }
         }
 
-        // Generate Parent Recommendations
+
         val recs = mutableListOf<ParentInsightRecommendation>()
 
         if (riskyCount > 0) {
@@ -159,7 +159,7 @@ object InternetUsageAnalyzer {
             val m = trimmed.replace("mnt", "").replace("m", "").trim().toIntOrNull() ?: 0
             mins += m
         } else {
-            mins = 15 // Default fallback estimation
+            mins = 15
         }
         return mins.coerceAtLeast(1)
     }
@@ -176,11 +176,11 @@ object InternetUsageAnalyzer {
 
     private fun getCategoryColor(categoryName: String): Long {
         return when (categoryName) {
-            "Edukasi & Belajar" -> 0xFF2563EB // Blue
-            "Game & Hiburan" -> 0xFF0D9488 // Teal
-            "Video & Media" -> 0xFF8B5CF6 // Purple
-            "Berisiko / Dibatasi" -> 0xFFDC2626 // Red
-            else -> 0xFF64748B // Gray
+            "Edukasi & Belajar" -> 0xFF2563EB // biru
+            "Game & Hiburan" -> 0xFF0D9488 // teal
+            "Video & Media" -> 0xFF8B5CF6 // ungu
+            "Berisiko / Dibatasi" -> 0xFFDC2626 // merah
+            else -> 0xFF64748B // abu
         }
     }
 }
