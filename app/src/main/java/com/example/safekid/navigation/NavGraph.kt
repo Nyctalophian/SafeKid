@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -17,7 +18,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.safekid.Routes
-import com.example.safekid.data.repository.FakeSafeKidRepositoryImpl
+import com.example.safekid.data.repository.RoomSafeKidRepositoryImpl
 import com.example.safekid.ui.screen.DetailScreen
 import com.example.safekid.ui.detail.DetailViewModel
 import com.example.safekid.ui.favorites.FavoritesScreen
@@ -38,8 +39,9 @@ import com.example.safekid.ui.screen.LoginAsParentScreen
 fun SafeKidNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
+    val context = LocalContext.current.applicationContext
     val repository = remember {
-        FakeSafeKidRepositoryImpl.getInstance()
+        RoomSafeKidRepositoryImpl.getInstance(context)
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
